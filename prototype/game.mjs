@@ -1,4 +1,5 @@
-import { newRun, step, FINISH, HALFWAY, HALF_WIDTH, centre } from './sprint.mjs';
+import { newRun, step, FINISH, HALF_WIDTH, centre } from './sprint.mjs';
+import { formatTime, splitNotice, finishNotice } from './timing.mjs';
 import { createFrameClock } from './clock.mjs';
 
 const find = selector => document.querySelector(selector);
@@ -146,17 +147,8 @@ function draw() {
   ctx.restore();
 }
 
-function splitNotice() {
-  const label = HALFWAY + ' m  /  ' + car.splitTime.toFixed(2) + ' s';
-  if (!best) return label;
-  const difference = Math.round(car.splitTime * 100) - Math.round(best.splitTime * 100);
-  if (difference === 0) return label + ' · even';
-  return label + ' · ' + (Math.abs(difference) / 100).toFixed(2) + ' s ' +
-    (difference < 0 ? 'ahead' : 'behind');
-}
-
 function hud() {
-  clock.textContent = car.time.toFixed(2) + ' s';
+  clock.textContent = formatTime(car.time);
   speed.textContent = Math.round(car.speed * 3.6) + ' km/h';
   progress.value = car.distance;
   pause.disabled = car.phase === 'ready' || car.phase === 'finished';
@@ -165,12 +157,9 @@ function hud() {
   if (car.phase === 'ready') notice = 'PINE RIDGE  /  800 M\nHold GAS or ↑ to start · Steer with ◀︎ ▶︎';
   else if (car.phase === 'paused') notice = 'PAUSED\nTap Resume or press Esc';
   else if (car.phase === 'finished') {
-    const secondHalf = car.time - car.splitTime;
-    notice = 'FINISH  /  ' + car.time.toFixed(2) + ' s' +
-      '\nHalves  ' + car.splitTime.toFixed(2) + ' s  /  ' + secondHalf.toFixed(2) + ' s' +
-      '\nBest ' + best.time.toFixed(2) + ' s · Tap ↻ to retry';
+    notice = finishNotice(car.time, car.splitTime, best.time);
   } else {
-    if (car.splitTime !== null && car.time - car.splitTime < 3) notice = splitNotice();
+    if (car.splitTime !== null && car.time - car.splitTime < 3) notice = splitNotice(car.splitTime, best?.splitTime);
     if (car.offRoad) notice = notice ? 'OFF ROAD\n' + notice : 'OFF ROAD';
   }
   if (message.textContent !== notice) message.textContent = notice;
