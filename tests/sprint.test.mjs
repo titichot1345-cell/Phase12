@@ -61,3 +61,25 @@ test('the complete course rewards following bends over holding the gas', () => {
   assert.equal(straight.phase, 'finished');
   assert.ok(car.time < straight.time);
 });
+
+test('the halfway split interpolates a crossing once and resets with a new run', () => {
+  const car = { ...newRun(), phase: 'running', time: 12, speed: 48, distance: 399.9 };
+  step(car, gas);
+  assert.ok(Math.abs(car.splitTime - (12 + STEP / 4)) < 1e-10);
+  const split = car.splitTime;
+  drive(car, gas, 30);
+  assert.equal(car.splitTime, split);
+  assert.equal(newRun().splitTime, null);
+});
+
+test('waiting or pausing beside the halfway line cannot record a split', () => {
+  const car = { ...newRun(), distance: 399.99, phase: 'running' };
+  drive(car, idle, 30);
+  assert.equal(car.splitTime, null);
+  car.phase = 'paused';
+  drive(car, gas, 60);
+  assert.equal(car.splitTime, null);
+  car.phase = 'running';
+  drive(car, gas, 30);
+  assert.ok(car.splitTime > 0.25 && car.splitTime < car.time);
+});

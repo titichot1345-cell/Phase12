@@ -45,3 +45,33 @@ test('restart discards sub-tick time and accepts a new frame origin', () => {
   assert.equal(clock.ticks(10001), 0);
   assert.equal(clock.ticks(10009), 1);
 });
+
+test('catching up across 400 m and 800 m preserves both interpolated times', () => {
+  function finish(frameMs) {
+    const clock = createFrameClock();
+    const car = newRun();
+    let caughtSplit = false, caughtFinish = false;
+    // Offset the render grid so neither crossing is the final tick of a batch.
+    clock.ticks(0);
+    for (let now = 100; now <= 60000; now += frameMs) {
+      const ticks = clock.ticks(now);
+      assert.notEqual(ticks, null);
+      for (let i = 0; i < ticks; i++) {
+        const previous = car.splitTime;
+        step(car, { gas: true });
+        if (previous === null && car.splitTime !== null) caughtSplit = i < ticks - 1;
+        if (car.phase === 'finished') {
+          caughtFinish = i < ticks - 1;
+          return { car, caughtSplit, caughtFinish };
+        }
+      }
+    }
+    assert.fail('course did not finish');
+  }
+  const smooth = finish(10);
+  const delayed = finish(500);
+  assert.ok(delayed.caughtSplit && delayed.caughtFinish);
+  assert.equal(delayed.car.distance, 800);
+  assert.ok(delayed.car.splitTime > 0 && delayed.car.splitTime < delayed.car.time);
+  assert.deepEqual(delayed.car, smooth.car);
+});

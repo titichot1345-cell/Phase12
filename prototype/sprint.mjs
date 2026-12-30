@@ -1,6 +1,7 @@
 // Original arcade estimates. Metres, seconds, positive x to the driver's right.
 export const STEP = 1 / 120;
 export const FINISH = 800;
+export const HALFWAY = FINISH / 2;
 export const HALF_WIDTH = 6;
 
 export function centre(distance) {
@@ -9,7 +10,7 @@ export function centre(distance) {
 }
 
 export function newRun() {
-  return { distance: 0, x: 0, speed: 0, lateral: 0, time: 0, phase: 'ready', offRoad: false };
+  return { distance: 0, x: 0, speed: 0, lateral: 0, time: 0, splitTime: null, phase: 'ready', offRoad: false };
 }
 
 export function step(car, input) {
@@ -23,7 +24,12 @@ export function step(car, input) {
   const target = steer * Math.min(23, car.speed * 0.82);
   car.lateral += (target - car.lateral) * Math.min(1, dt * 12);
   car.x = Math.max(-21, Math.min(21, car.x + car.lateral * dt));
+  const before = car.distance;
   car.distance += car.speed * dt;
+  if (before < HALFWAY && car.distance >= HALFWAY) {
+    // Use the same within-step speed as the finish-line interpolation.
+    car.splitTime = car.time + (HALFWAY - before) / car.speed;
+  }
   car.time += dt;
   car.offRoad = Math.abs(car.x - centre(car.distance)) > HALF_WIDTH;
   if (car.distance >= FINISH) {

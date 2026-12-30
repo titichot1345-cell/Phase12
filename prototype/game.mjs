@@ -1,4 +1,4 @@
-import { newRun, step, FINISH, HALF_WIDTH, centre } from './sprint.mjs';
+import { newRun, step, FINISH, HALFWAY, HALF_WIDTH, centre } from './sprint.mjs';
 import { createFrameClock } from './clock.mjs';
 
 const find = selector => document.querySelector(selector);
@@ -11,7 +11,7 @@ const keys = new Map([['ArrowLeft', 'left'], ['KeyA', 'left'], ['ArrowRight', 'r
 const held = new Map();
 const input = {};
 const frameClock = createFrameClock();
-let car = newRun(), best = Infinity;
+let car = newRun(), best = null;
 let width, height, scale, origin;
 let scheduled = false;
 
@@ -146,6 +146,15 @@ function draw() {
   ctx.restore();
 }
 
+function splitNotice() {
+  const label = HALFWAY + ' m  /  ' + car.splitTime.toFixed(2) + ' s';
+  if (!best) return label;
+  const difference = Math.round(car.splitTime * 100) - Math.round(best.splitTime * 100);
+  if (difference === 0) return label + ' · even';
+  return label + ' · ' + (Math.abs(difference) / 100).toFixed(2) + ' s ' +
+    (difference < 0 ? 'ahead' : 'behind');
+}
+
 function hud() {
   clock.textContent = car.time.toFixed(2) + ' s';
   speed.textContent = Math.round(car.speed * 3.6) + ' km/h';
@@ -155,8 +164,15 @@ function hud() {
   let notice = '';
   if (car.phase === 'ready') notice = 'PINE RIDGE  /  800 M\nHold GAS or ↑ to start · Steer with ◀︎ ▶︎';
   else if (car.phase === 'paused') notice = 'PAUSED\nTap Resume or press Esc';
-  else if (car.phase === 'finished') notice = 'FINISH  /  ' + car.time.toFixed(2) + ' s\nBest ' + best.toFixed(2) + ' s · Tap ↻ to retry';
-  else if (car.offRoad) notice = 'OFF ROAD';
+  else if (car.phase === 'finished') {
+    const secondHalf = car.time - car.splitTime;
+    notice = 'FINISH  /  ' + car.time.toFixed(2) + ' s' +
+      '\nHalves  ' + car.splitTime.toFixed(2) + ' s  /  ' + secondHalf.toFixed(2) + ' s' +
+      '\nBest ' + best.time.toFixed(2) + ' s · Tap ↻ to retry';
+  } else {
+    if (car.splitTime !== null && car.time - car.splitTime < 3) notice = splitNotice();
+    if (car.offRoad) notice = notice ? 'OFF ROAD\n' + notice : 'OFF ROAD';
+  }
   if (message.textContent !== notice) message.textContent = notice;
 }
 
@@ -167,7 +183,7 @@ function frame(now) {
   for (let i = 0; i < (ticks ?? 0); i++) {
     step(car, input);
     if (car.phase === 'finished') {
-      best = Math.min(best, car.time);
+      if (!best || car.time < best.time) best = { time: car.time, splitTime: car.splitTime };
       clear();
       break;
     }
