@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Phase 12 · Pine Ridge Sprint</title>
+<link rel="stylesheet" href="style.css">
+<main>
+  <canvas aria-label="Overhead view of Pine Ridge sprint course"></canvas>
+  <header>
+    <strong>PHASE <i>12</i></strong>
+    <div id="clock">0.00 s</div>
+    <div id="speed">0 km/h</div>
+    <button id="pause" disabled>Pause</button>
+    <button id="restart" aria-label="Restart run">↻</button>
+  </header>
+  <progress aria-label="Course progress" max="800" value="0"></progress>
+  <section id="message" role="status"></section>
+  <footer>
+    <div>
+      <button data-hold="left" aria-label="Steer left">◀︎</button>
+      <button data-hold="right" aria-label="Steer right">▶︎</button>
+    </div>
+    <div>
+      <button data-hold="brake">BRAKE</button>
+      <button data-hold="gas">GAS</button>
+    </div>
+  </footer>
+</main>
+<script type="module" src="game.mjs"></script>
+</html>
