@@ -9,8 +9,9 @@ No installation, external assets or network services are needed.
 
 Hold GAS to start. Use the touch controls or WASD / arrows to steer, accelerate
 and brake. Stay on the asphalt to avoid losing speed. Escape pauses or resumes,
-R restarts. Losing focus pauses the run and releases controls. The best time
-lasts until the tab is reloaded.
+R restarts. The simulation catches up after dropped frames up to a 500 ms gap.
+Longer stalls and loss of focus pause the run and release controls. Resume
+starts a fresh clock interval. The best time lasts until the tab is reloaded.
 
 Run `node --test tests/*.test.mjs` to check the 120 Hz simulation.
 Handling is an arcade estimate with lateral steering and a grass slowdown.

@@ -1,4 +1,5 @@
-import { newRun, step, STEP, FINISH, HALF_WIDTH, centre } from './sprint.mjs';
+import { newRun, step, FINISH, HALF_WIDTH, centre } from './sprint.mjs';
+import { createFrameClock } from './clock.mjs';
 
 const find = selector => document.querySelector(selector);
 const canvas = find('canvas'), ctx = canvas.getContext('2d');
@@ -9,7 +10,8 @@ const keys = new Map([['ArrowLeft', 'left'], ['KeyA', 'left'], ['ArrowRight', 'r
   ['KeyD', 'right'], ['ArrowUp', 'gas'], ['KeyW', 'gas'], ['ArrowDown', 'brake'], ['KeyS', 'brake']]);
 const held = new Map();
 const input = {};
-let car = newRun(), previous = 0, remainder = 0, best = Infinity;
+const frameClock = createFrameClock();
+let car = newRun(), best = Infinity;
 let width, height, scale, origin;
 let scheduled = false;
 
@@ -33,7 +35,7 @@ function updateInput() {
 function clear() {
   held.clear();
   updateInput();
-  remainder = previous = 0;
+  frameClock.reset();
 }
 function restart() { clear(); car = newRun(); }
 function togglePause() {
@@ -41,7 +43,7 @@ function togglePause() {
   else if (car.phase === 'paused') car.phase = 'running';
   clear();
 }
-function onBlur() {
+function suspend() {
   if (car.phase === 'running') car.phase = 'paused';
   clear();
 }
@@ -55,8 +57,8 @@ function release(id) { if (held.delete(id)) updateInput(); }
 
 pause.onclick = togglePause;
 find('#restart').onclick = restart;
-window.addEventListener('blur', onBlur);
-document.addEventListener('visibilitychange', () => { if (document.hidden) onBlur(); });
+window.addEventListener('blur', suspend);
+document.addEventListener('visibilitychange', () => { if (document.hidden) suspend(); });
 window.addEventListener('keydown', e => {
   if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
   if (e.code === 'KeyR') restart();
@@ -160,12 +162,10 @@ function hud() {
 
 function frame(now) {
   scheduled = false;
-  const elapsed = previous ? Math.min(.1, (now - previous) / 1000) : 0;
-  previous = now;
-  remainder += elapsed;
-  while (remainder >= STEP) {
+  const ticks = frameClock.ticks(now);
+  if (ticks === null) suspend();
+  for (let i = 0; i < (ticks ?? 0); i++) {
     step(car, input);
-    remainder -= STEP;
     if (car.phase === 'finished') {
       best = Math.min(best, car.time);
       clear();
@@ -177,7 +177,7 @@ function frame(now) {
   if (car.phase === 'running' || (car.phase === 'ready' && input.gas && !input.brake)) {
     scheduleFrame();
   } else {
-    previous = remainder = 0;
+    frameClock.reset();
   }
 }
 clear();
